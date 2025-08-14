@@ -1,0 +1,490 @@
+{
+  "name": "AIWorkflowReportAutomation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -384,
+        0
+      ],
+      "id": "638ba13c-571d-4f4d-a5fb-f4b1eff67470",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WdOe5sy4PGkOKAGo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        0
+      ],
+      "id": "6f5f5f5d-a5ec-44d0-bae4-aa2a83e27880",
+      "name": "Wait",
+      "webhookId": "39e4274d-7694-48cb-938e-5eb8253822bc"
+    },
+    {
+      "parameters": {
+        "text": "Extract data from mail that will fit MongoDB structure.",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "isReport",
+              "type": "boolean",
+              "description": "check if mail is a report"
+            },
+            {
+              "name": "Reporter",
+              "description": "=Check {{ $json.output }}  for reporter name and surname."
+            },
+            {
+              "name": "report",
+              "description": "=Check {{ $json.output }}  and define what is needed to be fixed."
+            },
+            {
+              "name": "address",
+              "description": "=check{{ $json.output }}  to find address of the localization"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "c73870b0-5b96-4d96-9206-bda37f68e576",
+      "name": "Information Extractor",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        800,
+        192
+      ],
+      "id": "4c17dfa7-c6c2-4e9d-9570-2da6e5efafa0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xTdIQZs9JFDypiWS",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "reports",
+        "fields": "reporter,report,address",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        -16
+      ],
+      "id": "1f4a6bd0-b653-4be8-a05e-029e4f26d63b",
+      "name": "Insert documents",
+      "credentials": {
+        "mongoDb": {
+          "id": "MmVpDguXOKzuVaoK",
+          "name": "MongoDB account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67d1a419-f77f-4945-98ba-4f1aeb1e3117",
+              "name": "reporter",
+              "value": "={{ $json.output.Reporter }}",
+              "type": "string"
+            },
+            {
+              "id": "b1c5056e-ca9c-457c-aaa3-f38babbf7cb4",
+              "name": "report",
+              "value": "={{ $json.output.report }}",
+              "type": "string"
+            },
+            {
+              "id": "979fa995-55c3-4f7f-871b-bd1d6e829064",
+              "name": "address",
+              "value": "={{ $json.output.address }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        -16
+      ],
+      "id": "83e4be47-ce74-411b-9eb5-e1d0a5fc1dd5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        64,
+        208
+      ],
+      "id": "6fbff9c0-40b2-4a97-92aa-11f6741e3c4f",
+      "name": "Google Gemini Chat Model4",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xTdIQZs9JFDypiWS",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        192
+      ],
+      "id": "f543e4f6-ae4a-4264-9f31-08d04d8d84f0",
+      "name": "Send a message in Gmail",
+      "webhookId": "91a1c3e6-459f-407d-8eaf-4e3d17c04408",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WdOe5sy4PGkOKAGo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}",
+        "simple": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Simplify', ``, 'boolean') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        400,
+        208
+      ],
+      "id": "ddca0a22-a177-4c11-a1ec-ff70a5f6e449",
+      "name": "Get a message in Gmail",
+      "webhookId": "d6edb356-a45c-4764-b992-55ce7a7310ce",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WdOe5sy4PGkOKAGo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "fbdffc9b-1130-4602-a6c8-a08747d5e560",
+      "name": "Wait3",
+      "webhookId": "8c7913fd-900f-4c48-8dc9-d6b2435b6482"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "chuj"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        208
+      ],
+      "id": "35e299bf-288e-4a88-ae0c-f0254333febe",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        208
+      ],
+      "id": "d6183427-8da9-4fad-af76-5d39c87e7293",
+      "name": "Reply to a message in Gmail",
+      "webhookId": "70a9773c-80d9-4e8f-b113-369eb577e272",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WdOe5sy4PGkOKAGo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Get a data from {{ $json.id }} and check for missing data that require to create a report(thing that is reported needs to be here ex. broken pipes, electricity doesnt work{{ $json.snippet }} or {{ $json.Subject }}, address needs to be here{{ $json.snippet }} or{{ $json.Subject }} ex. Plac Defilad 1 or krasnobrodzka 13/96 or krasnobrodzka 15 lokal/lok. 21, name of a reporter can be here {{ $json.snippet }} or {{ $json.From }} or {{ $json.Subject }} it needs to be name and surname), if something is missing reply to a message asking to send a report again with all information needed if input has all the informations show output as {{ $json.id }},{{ $json.From }},{{ $json.Subject }},{{ $json.snippet }} and send email with thanksgiving, if not return boolean = false.\n ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7cd290f0-7aeb-4487-a9c6-b17c4f1d073f",
+      "name": "AI Validation and request",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7e0281a7-26a0-4e94-af14-91f850a77423",
+              "leftValue": "={{ $json.output.isReport }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "18bb65df-4368-4a5a-b543-baf90ee391c1",
+      "name": "If1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Insert documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert documents": {
+      "main": [
+        []
+      ]
+    },
+    "Google Gemini Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Validation and request",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Validation and request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a309098b-b523-4070-96f6-ce542bb9f4ab",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a4cd9df11923773b96226757834d275b96d23f0258008705fd00fec15e9eacc0"
+  },
+  "id": "hGWqNiTExsCXheuI",
+  "tags": []
+}
